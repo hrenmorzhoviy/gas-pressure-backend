@@ -1,0 +1,27 @@
+@startuml
+hide footbox
+actor "Клиент" as C
+participant "Пользователи /api/users" as U
+participant "Газы /api/gases" as G
+participant "MinIO" as M
+C -> U: login(username, password)
+U --> C: 200 (id, username, expires_in), Set-Cookie
+C -> G: list_gases(molar_mass_min, molar_mass_max, cookie)
+G --> C: 200 (gases[], is_creator=0/1)
+C -> G: save_draft(name, description?, molar_mass?, density?, image, video, cookie)
+G -> M: put_object(bucket, image_key, image)
+M --> G: image stored
+G -> M: put_object(bucket, video_key, video)
+M --> G: video stored
+G --> C: 201 (id, creator_id, status=draft)
+C -> G: get_draft(cookie)
+G --> C: 200 (draft)
+C -> G: publish_gas(gas_id, attributes?, cookie)
+G --> C: 200 (status=published, published_at)
+C -> G: get_feed(cookie)
+G --> C: 200 (id, ..., attributes, likes, is_liked=0/1)
+C -> G: get_feed(gas_id, next=true, cookie)
+G --> C: 200 (id, ..., attributes, likes, is_liked=0/1)
+C -> G: set_like(gas_id, liked=1, cookie)
+G --> C: 204
+@enduml
