@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Добавить газ — Каталог</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+
+    <div class="add-page">
+
+        <!-- Заголовок -->
+        <div class="add-header">
+            <h1 class="page-title" style="padding:0;">Добавить газ</h1>
+            {% if gas %}
+            <span class="add-badge">Черновик</span>
+            {% endif %}
+        </div>
+
+        {% if gas %}
+        <div class="add-section">
+            <h2 class="add-section-title">{{ gas.name }}</h2>
+            <div class="add-media-preview">
+                <img src="{{ gas.image_url or '/static/img/default.png' }}" class="add-preview-img"
+                     alt="{{ gas.name }}" onerror="this.onerror=null;this.src='/static/img/default.png'">
+                <video src="{{ gas.video_url or '/static/video/default.mp4' }}" class="add-preview-video"
+                       controls playsinline onerror="this.onerror=null;this.src='/static/video/default.mp4'"></video>
+            </div>
+        </div>
+        <form action="/publish/{{ gas.id }}" method="POST" class="add-form">
+            <section class="add-section">
+                <h2 class="add-section-title">Параметры газа</h2>
+                <label class="add-label">Описание
+                    <textarea name="description" class="add-textarea" maxlength="1000" required>{{ gas.description or '' }}</textarea>
+                </label>
+                <label class="add-label">Молярная масса, г/моль
+                    <input type="number" name="molar_mass" class="add-input" step="any" min="0" required
+                           value="{{ gas.molar_mass if gas.molar_mass is not none else '' }}">
+                </label>
+                <label class="add-label">Плотность, кг/м³
+                    <input type="number" name="density" class="add-input" step="any" min="0" required
+                           value="{{ gas.density if gas.density is not none else '' }}">
+                </label>
+            </section>
+            <button type="submit" class="btn-filter">Опубликовать</button>
+        </form>
+        {% else %}
+        <form action="/add/" method="POST" enctype="multipart/form-data" class="add-form">
+            <section class="add-section">
+                <h2 class="add-section-title">Фото и видео по умолчанию</h2>
+                <div class="add-media-preview">
+                    <img src="/static/img/default.png" class="add-preview-img" alt="Изображение по умолчанию">
+                    <video src="/static/video/default.mp4" class="add-preview-video" controls playsinline></video>
+                </div>
+            </section>
+            <section class="add-section">
+                <h2 class="add-section-title">Новый газ</h2>
+                <label class="add-label">Название газа
+                    <input type="text" name="name" class="add-input" maxlength="100" placeholder="Например, Неон" required>
+                </label>
+                <label class="add-label">Фотография
+                    <input type="file" name="image" class="add-input" accept="image/*">
+                </label>
+                <label class="add-label">Короткое видео
+                    <input type="file" name="video" class="add-input" accept="video/*">
+                </label>
+                <p class="add-media-hint">Если файлы не выбраны, будут показаны изображение и видео по умолчанию.</p>
+            </section>
+            <button type="submit" class="btn-filter">Далее</button>
+        </form>
+        {% endif %}
+
+    </div>
+
+    <!-- Нижняя навигация -->
+    <nav class="bottom-nav">
+        <a href="/feed/" class="nav-item">
+            <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            Лента
+        </a>
+        <a href="/add/" class="nav-item active">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+            Добавить
+        </a>
+        <a href="/gases/" class="nav-item">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Газы
+        </a>
+    </nav>
+</div>
+</body>
+</html>

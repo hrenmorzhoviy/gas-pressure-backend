@@ -1,0 +1,276 @@
+{
+  "info": {
+    "name": "Газовый каталог — ЛР4 Redis sessions",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Выберите свои image/video в запросе 04. Запрос 06 отключает cookie jar. Остальные используют jar автоматически. Для повторного запуска смените username либо пропустите регистрацию."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "username",
+      "value": "lab4_creator"
+    },
+    {
+      "key": "password",
+      "value": "Lab4Password123"
+    },
+    {
+      "key": "gas_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Регистрация",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/users/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"{{username}}\", \"password\": \"{{password}}\"}"
+        }
+      }
+    },
+    {
+      "name": "02 Вход (cookie сохраняется в jar)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/users/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"{{username}}\", \"password\": \"{{password}}\"}"
+        }
+      }
+    },
+    {
+      "name": "03 Список с фильтром",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/gases?molar_mass_min=1&molar_mass_max=50"
+      }
+    },
+    {
+      "name": "04 Добавить газ с файлами",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/gases/draft",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "name",
+              "value": "Аргон",
+              "type": "text"
+            },
+            {
+              "key": "molar_mass",
+              "value": "39.948",
+              "type": "text"
+            },
+            {
+              "key": "density",
+              "value": "1.7837",
+              "type": "text"
+            },
+            {
+              "key": "description",
+              "value": "Газ для демонстрации ЛР4",
+              "type": "text"
+            },
+            {
+              "key": "image",
+              "type": "file",
+              "src": ""
+            },
+            {
+              "key": "video",
+              "type": "file",
+              "src": ""
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"gas_id\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Получить свой черновик",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/gases/draft"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"gas_id\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Публикация гостем — 401",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": "{{base_url}}/api/gases/{{gas_id}}/publish"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"401 без cookie\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "07 Публикация с cookie и характеристикой — 200",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attributes\": [\n    { \"name\": \"Источник данных\", \"value\": \"Учебный пример\" }\n  ]\n}"
+        },
+        "url": "{{base_url}}/api/gases/{{gas_id}}/publish"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 с cookie\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Лента без id",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/gases/feed"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Поля карточки и лайков на одном уровне\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  const card = pm.response.json();",
+              "  pm.expect(card).not.to.have.property('gas');",
+              "  pm.expect(card.id).to.be.a('number');",
+              "  pm.expect(card.name).to.be.a('string');",
+              "  pm.expect(card.likes).to.be.a('number');",
+              "  pm.expect(card.is_liked).to.be.oneOf([0, 1]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Следующий газ",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/gases/feed?gas_id={{gas_id}}&next=true"
+      }
+    },
+    {
+      "name": "10 Поставить лайк",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/gases/{{gas_id}}/like?liked=1"
+      }
+    },
+    {
+      "name": "11 Снять лайк",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/gases/{{gas_id}}/like?liked=0"
+      }
+    },
+    {
+      "name": "12 Удалить свой газ",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{base_url}}/api/gases/{{gas_id}}"
+      }
+    },
+    {
+      "name": "13 Выход",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/users/logout"
+      }
+    },
+    {
+      "name": "14 Черновик после выхода — 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/gases/draft"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"401 после выхода\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
