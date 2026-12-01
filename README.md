@@ -4,6 +4,27 @@
 
 Эта копия содержит API для React-приложения ЛР6. Фронтенд и порядок показа находятся в соседнем каталоге `gas-pressure-frontend`.
 
+## Запуск API для HTTPS-демонстрации ЛР‑7
+
+Скопируйте `.env.example` в `.env` при первом запуске. Каталог проекта содержит `docker-compose.yml` для PostgreSQL, Redis и Silo. Команды запуска из Ubuntu:
+
+```sh
+docker compose up -d --wait postgres redis minio
+docker compose --profile setup run --rm -T minio-init
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+alembic upgrade head
+```
+
+Для новой базы загрузите данные через `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U gasuser -d gas_db < seed.sql`. Используйте свои значения `DB_USER` и `DB_NAME`, если поменяли их в `.env`.
+
+```sh
+SESSION_COOKIE_SECURE=true uvicorn main:app --host 127.0.0.1 --port 8080
+```
+
+Vite обращается к API по localhost. Телефон отправляет cookie только по HTTPS через Vite. Для регистрации демонстрационного пользователя вызовите `POST /api/users/register` в Swagger на `http://localhost:8080/docs`, затем выполните вход во фронтенде по HTTPS. Для теста прокси загрузите изображение или видео через форму «Добавить». Медиахранилище отдаёт загруженный объект через `/gas-media/gas-media/...` на адресе фронтенда.
+
 ## REST API лабораторной №4
 
 Swagger доступен по адресу `http://localhost:8080/docs`. Текущий пользователь определяется через cookie `gas_session` и сессию в Redis. Для методов создателя сначала выполните register/login. Подробные команды запуска, схема авторизации, ТЗ и сценарий защиты: [docs/lab4.md](docs/lab4.md). Коллекция запросов: [Postman ЛР4](postman/gas-lab4.postman_collection.json).
@@ -143,7 +164,7 @@ pip install -r requirements.txt
 
 ### 3. Настройка .env
 
-Файл `.env` уже создан. Если PostgreSQL запущен через docker-compose из этого проекта — ничего менять не нужно.
+Скопируйте `.env.example` в `.env`, если файла ещё нет. Для PostgreSQL из Docker Compose подходят значения из примера.
 
 ```ini
 DB_HOST=localhost

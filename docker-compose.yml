@@ -1,38 +1,63 @@
-version: "3.8"
-
 services:
   postgres:
     image: postgres:15-alpine
     container_name: gas-postgres
     environment:
-      POSTGRES_USER: gasuser
-      POSTGRES_PASSWORD: gaspassword
-      POSTGRES_DB: gas_db
+      POSTGRES_USER: ${DB_USER:-gasuser}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-gaspassword}
+      POSTGRES_DB: ${DB_NAME:-gas_db}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   adminer:
     image: adminer:latest
     container_name: gas-adminer
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
     depends_on:
       - postgres
 
   minio:
-    image: minio/minio:latest
+    image: ${GAS_SILO_IMAGE:-pgsty/silo:RELEASE.2026-11-12T00-00-00Z}
     container_name: gas-minio
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
     command: server /data --console-address ":9001"
     volumes:
       - minio_data:/data
+    healthcheck:
+      test: ["CMD", "silo", "healthcheck", "ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  minio-init:
+    image: ${GAS_SILO_IMAGE:-pgsty/silo:RELEASE.2026-11-12T00-00-00Z}
+    profiles: [setup]
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-gas-media}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mcli alias set gas http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mcli mb --ignore-existing "gas/$$MINIO_BUCKET"
+        mcli anonymous set download "gas/$$MINIO_BUCKET"
 
   redis:
     image: redis:7-alpine
